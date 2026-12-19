@@ -1,0 +1,18 @@
+# Example declarative configuration for SubnetRehearsal
+# Usage: sr audit --config examples/rehearsal.toml --json
+
+[rehearsal]
+adapter = "http-latency"
+latency_budget_ms = 1000.0
+scenarios = ["healthy", "slow-miner", "role-swap"]
+audit_checks = [
+  "timeout-flap",
+  "http-500",
+  "malformed-json",
+  "oversized-payload",
+  "nan-inf-guard",
+  "tie-fairness",
+  "sybil-duplicate",
+]
+max_weight_drift = 0.05
+strict_sybil = false

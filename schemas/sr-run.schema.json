@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://subnetrehearsal.dev/schemas/sr-run.schema.json",
+  "title": "sr run report",
+  "description": "JSON output contract for report.json produced by `sr run --json`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "scenario",
+    "stage",
+    "status",
+    "exit_code"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario": {
+      "type": "string",
+      "minLength": 1
+    },
+    "adapter": {
+      "type": "string"
+    },
+    "integration_type": {
+      "type": "string"
+    },
+    "payload_source": {
+      "type": "string",
+      "enum": [
+        "sr_default",
+        "adapter"
+      ]
+    },
+    "stage": {
+      "type": "string"
+    },
+    "netuid": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "validator_uid": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "miners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "uid": {
+            "type": "integer"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "type": "number"
+          },
+          "injected_delay_ms": {
+            "type": "number"
+          },
+          "status_code": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "latency_ms": {
+      "type": "number"
+    },
+    "latency_budget_ms": {
+      "type": "number"
+    },
+    "injected_delay_ms": {
+      "type": "number"
+    },
+    "extrinsic_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tx_block": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "finalized_block": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "reveal_round": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "expected_weights": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "observed_weights": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "weight_tolerance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "assertions": {
+      "type": "object"
+    },
+    "retry_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "carrier_fee_rao": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "dispatch_error": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "duration_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "peak_ram_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "peak_ram_method": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail",
+        "error"
+      ]
+    },
+    "exit_code": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "error": {
+      "type": "string"
+    },
+    "cleanup_error": {
+      "type": "string"
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "timeline": {
+      "type": "object"
+    },
+    "drift": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "divergence_summary": {
+      "type": "object"
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "title",
+          "cause",
+          "fix",
+          "retryable"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warn",
+              "error"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "evidence_manifest": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "adapter": "http-latency",
+  "assertions": {
+    "ok": true,
+    "scenario": "uid-reuse",
+    "expected_weights": {
+      "2": 0.9,
+      "1": 0.1
+    },
+    "observed_weights": {
+      "1": 0.1,
+      "2": 0.9
+    },
+    "max_delta": 0.0,
+    "uid_reuse": {
+      "ok": true,
+      "expected_by_hotkey": {
+        "5HGyYfHXZuHT4GJ8mCvL7riupixgT9kjpBsb9dCjVT9g4uJF": 0.9,
+        "5EWeQq3mmtSeLfWRkjwKsfDHFLJ9Gh6xAb1NgHw9zdwzpGCf": 0.1
+      },
+      "observed_by_hotkey": {
+        "5EWeQq3mmtSeLfWRkjwKsfDHFLJ9Gh6xAb1NgHw9zdwzpGCf": 0.10000411991705234,
+        "5HGyYfHXZuHT4GJ8mCvL7riupixgT9kjpBsb9dCjVT9g4uJF": 0.8999958800829476
+      },
+      "max_delta": 4.11991705240311e-06,
+      "stranger_uid": 1,
+      "new_miner_b_uid": 3
+    },
+    "correlation": {
+      "extrinsic_id": "446-0002",
+      "tx_block": 446,
+      "finalized_block": 453,
+      "reveal_round": 34958563,
+      "validator_uid": 0,
+      "verification": {
+        "ok": true,
+        "tolerance": 3.0518043793392844e-05,
+        "max_delta": 4.11991705240311e-06
+      }
+    }
+  },
+  "attempts": 55,
+  "carrier_fee_rao": 0,
+  "diagnostics": [],
+  "dispatch_error": null,
+  "divergence_summary": {
+    "scenario": "uid-reuse",
+    "offline_source": "mock scoring check (adapter.score vs expected_weights, no chain)",
+    "offline_status": "pass",
+    "localnet_status": "pass",
+    "divergent": false,
+    "expected_weights": {
+      "2": 0.9,
+      "1": 0.1
+    },
+    "observed_weights": {
+      "3": 0.10000411991705234,
+      "2": 0.8999958800829476
+    },
+    "diagnostic_code": null
+  },
+  "drift": [
+    {
+      "uid": 0,
+      "hotkey_at_score": "5E1hC7FXBqvw9ThbvpYKcbBvKKiEDURh9WKfv86X4sD8v26T",
+      "hotkey_at_finalized": "5E1hC7FXBqvw9ThbvpYKcbBvKKiEDURh9WKfv86X4sD8v26T",
+      "expected_hotkey_weight": 0.0,
+      "observed_weight": 0.0,
+      "misassigned_weight": 0.0
+    },
+    {
+      "uid": 1,
+      "hotkey_at_score": "5EWeQq3mmtSeLfWRkjwKsfDHFLJ9Gh6xAb1NgHw9zdwzpGCf",
+      "hotkey_at_finalized": "5FsvJ9P8yeL5qZ2dKpsrZWYExypBrnN8mPxLtTebE1hS9fv2",
+      "expected_hotkey_weight": 0.0,
+      "observed_weight": 0.0,
+      "misassigned_weight": 0.0
+    },
+    {
+      "uid": 2,
+      "hotkey_at_score": "5HGyYfHXZuHT4GJ8mCvL7riupixgT9kjpBsb9dCjVT9g4uJF",
+      "hotkey_at_finalized": "5HGyYfHXZuHT4GJ8mCvL7riupixgT9kjpBsb9dCjVT9g4uJF",
+      "expected_hotkey_weight": 0.9,
+      "observed_weight": 0.899996,
+      "misassigned_weight": 0.0
+    },
+    {
+      "uid": 3,
+      "hotkey_at_score": null,
+      "hotkey_at_finalized": "5EWeQq3mmtSeLfWRkjwKsfDHFLJ9Gh6xAb1NgHw9zdwzpGCf",
+      "expected_hotkey_weight": 0.1,
+      "observed_weight": 0.100004,
+      "misassigned_weight": 0.0
+    }
+  ],
+  "duration_ms": 167558.909,
+  "evidence_manifest": {
+    "manifest_version": "1.0",
+    "report_sha256": "518c1d03dab280f79561dea91275812615b554659e218308cdea62816c75f0e1",
+    "git_sha": "53173d818283",
+    "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+    "sdk_version": "11.3.11",
+    "python_version": "3.12.13",
+    "platform": "Darwin/arm64"
+  },
+  "exit_code": 0,
+  "expected_weights": {
+    "2": 0.9,
+    "1": 0.1
+  },
+  "extrinsic_id": "446-0002",
+  "finalized_block": 453,
+  "injected_delay_ms": 1500,
+  "integration_type": "builtin",
+  "latency_budget_ms": 1000.0,
+  "latency_ms": 1507.775,
+  "miners": [
+    {
+      "name": "miner-a",
+      "uid": 2,
+      "ok": true,
+      "latency_ms": 3.896,
+      "injected_delay_ms": 0,
+      "status_code": 200,
+      "error": null
+    },
+    {
+      "name": "miner-b",
+      "uid": 1,
+      "ok": true,
+      "latency_ms": 1507.775,
+      "injected_delay_ms": 1500,
+      "status_code": 200,
+      "error": null
+    }
+  ],
+  "netuid": 2,
+  "observed_weights": {
+    "3": 0.10000411991705234,
+    "2": 0.8999958800829476
+  },
+  "payload_source": "sr_default",
+  "peak_ram_bytes": 2155704320,
+  "peak_ram_method": "cgroup:memory.peak",
+  "retry_count": 0,
+  "reveal_round": 34958563,
+  "run_id": "01744761f67d",
+  "scenario": "uid-reuse",
+  "schema_version": "2.1",
+  "stage": "completed",
+  "status": "pass",
+  "tx_block": 446,
+  "validator_uid": 0,
+  "weight_tolerance": 3.0518043793392844e-05
+}

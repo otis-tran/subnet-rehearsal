@@ -1,0 +1,129 @@
+name: SubnetRehearsal CI
+
+# Manual-only by default to avoid spending Actions minutes on every push.
+# Enable `push` / `pull_request` triggers when ready.
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Scenario(s) to run in the live localnet E2E job"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - healthy
+          - slow-miner
+          - role-swap
+      run_e2e:
+        description: "Run live Docker Subtensor localnet E2E job"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: subnet-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-lint:
+    name: Unit tests, Compose & lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 and locked dependencies
+        run: uv sync --frozen --python 3.12 --extra test
+
+      - name: Validate Docker Compose manifest
+        run: docker compose config --quiet
+
+      - name: Run Ruff lint
+        run: uv tool run ruff check .
+
+      - name: Run unit tests
+        run: uv run --no-sync pytest -q -m "not e2e"
+
+      - name: Run Tier 1 offline adversarial audit
+        run: |
+          uv run --no-sync sr audit --adapter http-latency --json
+          uv run --no-sync sr audit --adapter challenge-quality --json
+          uv run --no-sync sr audit --adapter examples/adapter_template.py:TemplateAdapter --json
+
+  e2e-localnet:
+    name: Live localnet E2E
+    needs: unit-and-lint
+    if: ${{ inputs.run_e2e }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 and locked dependencies
+        run: uv sync --frozen --python 3.12 --extra test
+
+      - name: Check host prerequisites
+        run: uv run --no-sync sr doctor --json
+
+      - name: Run rehearsal scenario(s)
+        env:
+          INPUT_SCENARIO: ${{ inputs.scenario }}
+        run: |
+          mkdir -p artifacts
+          if [ "$INPUT_SCENARIO" = "all" ]; then
+            scenarios="healthy slow-miner role-swap"
+          else
+            scenarios="$INPUT_SCENARIO"
+          fi
+          overall_rc=0
+          for s in $scenarios; do
+            echo "::group::sr run $s --json"
+            rm -f report.json
+            set +e
+            uv run --no-sync sr run "$s" --json | tee "artifacts/${s}-stdout.json"
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ -f report.json ] && grep -q '"report": *"report.json"' "artifacts/${s}-stdout.json"; then
+              cp report.json "artifacts/${s}-report.json"
+              uv run --no-sync sr report \
+                --input "artifacts/${s}-report.json" \
+                --html "artifacts/${s}-report.html" \
+                --markdown "artifacts/${s}-report.md" \
+                --json
+              cat "artifacts/${s}-report.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "scenario=$s exit_code=$rc"
+            if [ "$rc" -ne 0 ]; then
+              overall_rc=$rc
+            fi
+            echo "::endgroup::"
+          done
+          exit "$overall_rc"
+
+      - name: Clean up localnet resources
+        if: always()
+        run: uv run --no-sync sr reset --json || true
+
+      - name: Upload rehearsal reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: subnet-rehearsal-reports-${{ inputs.scenario }}
+          path: artifacts/
+          if-no-files-found: warn

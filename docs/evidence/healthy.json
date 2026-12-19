@@ -1,0 +1,82 @@
+{
+  "adapter": "template_adapter:TemplateRewardAdapter",
+  "assertions": [
+    {
+      "name": "finalized_weights_present",
+      "ok": true
+    },
+    {
+      "name": "dropped_zero_reconciled",
+      "ok": true
+    },
+    {
+      "name": "weights_within_tolerance",
+      "ok": true
+    }
+  ],
+  "attempts": 5,
+  "carrier_fee_rao": 1000,
+  "cleanup_error": null,
+  "dispatch_error": null,
+  "duration_ms": 68580.0,
+  "error": null,
+  "exit_code": 0,
+  "expected_weights": {
+    "1": 1.0,
+    "2": 0.0
+  },
+  "extrinsic_id": "104-0002",
+  "finalized_block": 110,
+  "injected_delay_ms": 0.0,
+  "latency_budget_ms": 1000.0,
+  "latency_ms": 21.1,
+  "miners": [
+    {
+      "uid": 1,
+      "role": "miner-a",
+      "latency_ms": 18.4,
+      "ok": true
+    },
+    {
+      "uid": 2,
+      "role": "miner-b",
+      "latency_ms": 21.1,
+      "ok": true
+    }
+  ],
+  "netuid": 2,
+  "observed_weights": {
+    "1": 1.0,
+    "2": 0.0
+  },
+  "peak_ram_bytes": 1760936591,
+  "peak_ram_method": "cgroup:memory.peak",
+  "retry_count": 4,
+  "reveal_round": 110,
+  "run_id": "evidence-baseline-pr1-main",
+  "scenario": "bittensor-subnet-template-baseline",
+  "schema_version": "2.0",
+  "stage": "verify",
+  "status": "pass",
+  "tx_block": 104,
+  "validator_uid": 0,
+  "weight_tolerance": 0.0001,
+  "diagnostics": [
+    {
+      "code": "MEV_SHIELD_RETRIES_RECOVERED",
+      "severity": "info",
+      "title": "Auto-recovered after 4 retry attempt(s)",
+      "cause": "Transient fast-block era expiry or nonce contention occurred during submission.",
+      "fix": "No action needed; bounded retries reconciled chain state automatically."
+    }
+  ],
+  "evidence_manifest": {
+    "manifest_version": "1.0",
+    "report_sha256": "e9f9da459d7cd29fb0aca96f4aba8c7c3e6b4f8c966aa383a8aa95b46effb8b7",
+    "git_sha": "a6188aa6cf0a",
+    "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+    "sdk_version": "11.3.11",
+    "python_version": "3.12.15",
+    "platform": "Linux/x86_64"
+  }
+}

@@ -1,0 +1,50 @@
+# SubnetRehearsal
+
+> Pre-merge CI gate for Bittensor validators: boots a disposable, digest-pinned Subtensor localnet (`ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e`), submits real `SetWeights` extrinsics with bounded `MevShield` `ShieldInnerExpired` retries (setup `BurnedRegister` submits directly without Shield on fast blocks), and verifies finalized on-chain weights (`0` pass / `1` regression / `2` operational error). Built-in regressions: `healthy`, `slow-miner`, `role-swap`, `stale-version`, `uid-reuse`, `swap-hotkey-trap`.
+
+## 60-Second Agent Verification
+
+Run from the repository root:
+
+```sh
+UV_PROJECT_ENVIRONMENT=.venv-sr312 uv sync --python 3.12 --extra test && source .venv-sr312/bin/activate
+sr doctor --json
+sr audit --json
+sr verify-evidence docs/evidence/healthy.json --json
+sr verify-evidence docs/evidence/regression.json --json
+sr verify-evidence docs/evidence/recovery.json --json
+sr compare --baseline docs/evidence/healthy.json --current docs/evidence/regression.json --json
+UV_PROJECT_ENVIRONMENT=.venv-sr312 uv run --no-sync pytest -q -m "not e2e"
+```
+
+Live localnet rehearsal (requires Docker + Compose v2):
+
+```sh
+sr run healthy --json
+sr run slow-miner --json
+sr run role-swap --json
+sr run stale-version --json
+sr run stale-version --version-key 5 --json
+sr run uid-reuse --json
+sr run uid-reuse --map-hotkeys --json
+sr run swap-hotkey-trap --json
+sr report --input report.json --html report.html --markdown report.md --json
+sr reset --json
+```
+
+## Documentation & Evidence
+
+- [README.md](README.md): 30-second hook, regression proof table, verified stack, quickstart, and `SubnetAdapter` guide
+- [SKILL.md](SKILL.md): Agent CLI workflow, exit codes, and allowlisted JSON report schema
+- [docs/benchmarks.md](docs/benchmarks.md): Measured Linux x86-64 and macOS arm64 live E2E + offline benchmarks
+- [docs/evidence/manifest.json](docs/evidence/manifest.json): SHA-256 manifest for `healthy.json`, `regression.json`, `recovery.json`, `stale-version*.json`, `uid-reuse*.json`, and `swap-hotkey-trap.json`
+
+## Source & CI
+
+- [src/subnet_rehearsal/cli.py](src/subnet_rehearsal/cli.py): `sr` CLI (`doctor`, `audit`, `run`, `lifecycle`, `report`, `compare`, `verify-evidence`, `init`, `reset`)
+- [src/subnet_rehearsal/chain.py](src/subnet_rehearsal/chain.py): Disposable localnet lifecycle, MEV Shield retry loop, and finalized weight verification
+- [src/subnet_rehearsal/adapter.py](src/subnet_rehearsal/adapter.py): `SubnetAdapter` protocol and dynamic loader
+- [src/subnet_rehearsal/evidence.py](src/subnet_rehearsal/evidence.py): Canonical SHA-256 `evidence_manifest` builder and verifier
+- [action.yml](action.yml): Reusable GitHub Action for pre-merge validator checks
+- [schemas/sr-run.schema.json](schemas/sr-run.schema.json): JSON Schema for `sr run` reports (schema `2.1`)
+- [docs/case-study-bittensor-subnet-template.md](docs/case-study-bittensor-subnet-template.md): OSS subnet integration case study and CI link

@@ -1,0 +1,5 @@
+services:
+  subtensor:
+    image: ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e
+    ports:
+      - "127.0.0.1:9944:9944"

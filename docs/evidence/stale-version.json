@@ -1,0 +1,106 @@
+{
+  "adapter": "http-latency",
+  "attempts": 17,
+  "carrier_fee_rao": 0,
+  "diagnostics": [
+    {
+      "code": "VERSION_KEY_STALE",
+      "severity": "error",
+      "title": "Submitted weights version_key is older than the subnet requirement",
+      "cause": "With commit-reveal enabled, a stale version_key extrinsic can succeed while its weights are silently dropped at reveal; with commit-reveal disabled the chain rejects it with IncorrectWeightVersionKey.",
+      "fix": "Read weights_version from chain hyperparameters and pass it as version_key to SetWeights; re-run `sr run stale-version --version-key <chain version> --json`.",
+      "retryable": false
+    },
+    {
+      "code": "COMMIT_REVEAL_EMPTY",
+      "severity": "error",
+      "title": "Read weights before commit-reveal finalization",
+      "cause": "With commit_reveal_weights_enabled=True, snapshot.weights.weights(netuid) returns {} at tx_block.",
+      "fix": "Poll finalized blocks via await client.at(int(finalized_block)) until the validator row appears.",
+      "retryable": true
+    }
+  ],
+  "dispatch_error": null,
+  "divergence_summary": {
+    "scenario": "stale-version",
+    "offline_source": "mock scoring check (adapter.score vs expected_weights, no chain)",
+    "offline_status": "pass",
+    "localnet_status": "fail",
+    "divergent": true,
+    "expected_weights": {
+      "1": 0.9,
+      "2": 0.1
+    },
+    "observed_weights": {},
+    "diagnostic_code": "VERSION_KEY_STALE"
+  },
+  "duration_ms": 78318.782,
+  "error": "VERSION_KEY_STALE: extrinsic succeeded but finalized weights are empty; submitted_version_key=0 < chain_weights_version=5 (silent drop during commit-reveal reveal)",
+  "evidence_manifest": {
+    "manifest_version": "1.0",
+    "report_sha256": "f30ae80d3a5abf9ab3891e25142c8b0821e803b43665aba1ad0598ff47351e30",
+    "git_sha": "53173d818283",
+    "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+    "sdk_version": "11.3.11",
+    "python_version": "3.12.13",
+    "platform": "Darwin/arm64"
+  },
+  "exit_code": 1,
+  "expected_weights": {
+    "1": 0.9,
+    "2": 0.1
+  },
+  "extrinsic_id": "146-0003",
+  "finalized_block": 192,
+  "injected_delay_ms": 1500,
+  "integration_type": "builtin",
+  "latency_budget_ms": 1000.0,
+  "latency_ms": 1505.821,
+  "miners": [
+    {
+      "name": "miner-a",
+      "uid": 1,
+      "ok": true,
+      "latency_ms": 2.908,
+      "injected_delay_ms": 0,
+      "status_code": 200,
+      "error": null
+    },
+    {
+      "name": "miner-b",
+      "uid": 2,
+      "ok": true,
+      "latency_ms": 1505.821,
+      "injected_delay_ms": 1500,
+      "status_code": 200,
+      "error": null
+    }
+  ],
+  "netuid": 2,
+  "observed_weights": {},
+  "payload_source": "sr_default",
+  "peak_ram_bytes": 1931419648,
+  "peak_ram_method": "cgroup:memory.peak",
+  "retry_count": 0,
+  "retryable": false,
+  "reveal_round": 34958197,
+  "run_id": "78b20ca04ad8",
+  "scenario": "stale-version",
+  "schema_version": "2.1",
+  "stage": "verify_outcome",
+  "status": "fail",
+  "timeline": {
+    "tx_block": 146,
+    "chain_weights_version": 5,
+    "submitted_version_key": 0,
+    "reveal_window": {
+      "reveal_round": 34958197,
+      "finalized_block": 192,
+      "commit_reveal_enabled": true,
+      "weights_finalized": false
+    }
+  },
+  "tx_block": 146,
+  "validator_uid": 0,
+  "weight_tolerance": 3.0518043793392844e-05
+}

@@ -1,0 +1,168 @@
+name: "SubnetRehearsal"
+description: "Run offline adversarial audits and live Subtensor localnet validator rehearsals with PR diff comments."
+author: "otis-tran"
+
+# SECURITY NOTE:
+# Never trigger this action with `pull_request_target` on untrusted fork PRs
+# when loading a custom `--adapter` file, because adapters execute Python code.
+# Use `pull_request` with `permissions: contents: read` (and `pull-requests: write`
+# only on trusted branches when `comment-pr: "true"`). Never pass wallet secrets.
+
+inputs:
+  adapter:
+    description: "Built-in alias (http-latency, challenge-quality) or '<module_or_file.py>:<Class>'"
+    required: false
+    default: "http-latency"
+  config:
+    description: "Optional path to rehearsal.toml"
+    required: false
+    default: ""
+  mode:
+    description: "Execution tier: audit (fast, no Docker), e2e (localnet), or both"
+    required: false
+    default: "audit"
+  scenarios:
+    description: "Space-separated scenarios for e2e mode"
+    required: false
+    default: "healthy slow-miner role-swap"
+  baseline:
+    description: "Optional baseline report.json path for sr compare in e2e mode"
+    required: false
+    default: ""
+  max-weight-drift:
+    description: "Maximum allowed absolute weight drift per UID for sr compare"
+    required: false
+    default: "0.05"
+  strict-sybil:
+    description: "Fail (exit 1) if sybil-duplicate finds unpenalized copied responses"
+    required: false
+    default: "false"
+  comment-pr:
+    description: "Post/update Markdown summary as a PR comment (opt-in; requires pull-requests: write)"
+    required: false
+    default: "false"
+  github-token:
+    description: "GitHub token used when comment-pr is true"
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  status:
+    description: "Overall status (pass, fail, or error)"
+    value: ${{ steps.run-sr.outputs.status }}
+  exit-code:
+    description: "Overall exit code (0, 1, or 2)"
+    value: ${{ steps.run-sr.outputs.exit_code }}
+  markdown-path:
+    description: "Path to generated Markdown summary (if produced)"
+    value: ${{ steps.run-sr.outputs.markdown_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+
+    - name: Install SubnetRehearsal (Python 3.12)
+      shell: bash
+      run: |
+        uv venv --python 3.12 .venv-sr-action
+        uv pip install --python .venv-sr-action/bin/python "${{ github.action_path }}"
+
+    - name: Run SubnetRehearsal
+      id: run-sr
+      shell: bash
+      env:
+        SR_ADAPTER: ${{ inputs.adapter }}
+        SR_CONFIG: ${{ inputs.config }}
+        SR_MODE: ${{ inputs.mode }}
+        SR_SCENARIOS: ${{ inputs.scenarios }}
+        SR_BASELINE: ${{ inputs.baseline }}
+        SR_MAX_DRIFT: ${{ inputs.max-weight-drift }}
+        SR_STRICT_SYBIL: ${{ inputs.strict-sybil }}
+      run: |
+        mkdir -p sr-artifacts
+        SR=".venv-sr-action/bin/sr"
+        overall_rc=0
+        md_out="sr-artifacts/summary.md"
+        : > "$md_out"
+
+        if [ "$SR_MODE" = "audit" ] || [ "$SR_MODE" = "both" ]; then
+          audit_args=(audit --adapter "$SR_ADAPTER" --json)
+          [ -n "$SR_CONFIG" ] && audit_args+=(--config "$SR_CONFIG")
+          [ "$SR_STRICT_SYBIL" = "true" ] && audit_args+=(--strict-sybil)
+          set +e
+          "$SR" "${audit_args[@]}" | tee sr-artifacts/audit.json
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "### SubnetRehearsal Adversarial Audit (exit \`$rc\`)" >> "$md_out"
+          echo "" >> "$md_out"
+          echo "\`\`\`json" >> "$md_out"
+          cat sr-artifacts/audit.json >> "$md_out"
+          echo "\`\`\`" >> "$md_out"
+          [ "$rc" -ne 0 ] && overall_rc=$rc
+        fi
+
+        if [ "$SR_MODE" = "e2e" ] || [ "$SR_MODE" = "both" ]; then
+          for s in $SR_SCENARIOS; do
+            set +e
+            "$SR" run "$s" --adapter "$SR_ADAPTER" --json | tee "sr-artifacts/${s}-stdout.json"
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ -f report.json ]; then
+              cp report.json "sr-artifacts/${s}-report.json"
+              "$SR" report \
+                --input "sr-artifacts/${s}-report.json" \
+                --html "sr-artifacts/${s}-report.html" \
+                --markdown "sr-artifacts/${s}-report.md" \
+                --json
+              cat "sr-artifacts/${s}-report.md" >> "$md_out"
+              if [ -n "$SR_BASELINE" ] && [ -f "$SR_BASELINE" ]; then
+                set +e
+                "$SR" compare \
+                  --baseline "$SR_BASELINE" \
+                  --current "sr-artifacts/${s}-report.json" \
+                  --max-weight-drift "$SR_MAX_DRIFT" \
+                  --html "sr-artifacts/${s}-diff.html" \
+                  --markdown "sr-artifacts/${s}-diff.md" \
+                  --json | tee "sr-artifacts/${s}-diff.json"
+                diff_rc=${PIPESTATUS[0]}
+                set -e
+                cat "sr-artifacts/${s}-diff.md" >> "$md_out"
+                [ "$diff_rc" -ne 0 ] && overall_rc=$diff_rc
+              fi
+            fi
+            [ "$rc" -ne 0 ] && overall_rc=$rc
+          done
+          "$SR" reset --json || true
+        fi
+
+        status="pass"
+        [ "$overall_rc" -eq 1 ] && status="fail"
+        [ "$overall_rc" -ge 2 ] && status="error"
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        echo "exit_code=$overall_rc" >> "$GITHUB_OUTPUT"
+        echo "markdown_path=$md_out" >> "$GITHUB_OUTPUT"
+        cat "$md_out" >> "$GITHUB_STEP_SUMMARY"
+        exit "$overall_rc"
+
+    - name: Upload SubnetRehearsal artifacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: subnet-rehearsal-artifacts
+        path: sr-artifacts/
+        if-no-files-found: warn
+
+    - name: Post PR summary comment
+      if: always() && inputs.comment-pr == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        if [ -f sr-artifacts/summary.md ] && [ -n "$PR_NUMBER" ]; then
+          gh pr comment "$PR_NUMBER" --body-file sr-artifacts/summary.md || true
+        fi

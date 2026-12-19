@@ -1,0 +1,13 @@
+.venv/
+.venv-sr312/
+.pytest_cache/
+__pycache__/
+*.egg-info/
+build/
+dist/
+report.json
+.report-*.tmp
+.sr.lock
+.env
+.env.*
+.ruff_cache/

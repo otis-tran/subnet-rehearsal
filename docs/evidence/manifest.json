@@ -1,0 +1,95 @@
+{
+  "manifest_version": "1.0",
+  "generated_from_git_sha": "a6188aa6cf0a",
+  "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+  "files": {
+    "healthy.json": {
+      "path": "docs/evidence/healthy.json",
+      "scenario": "bittensor-subnet-template-baseline",
+      "status": "pass",
+      "exit_code": 0,
+      "file_sha256": "e405e6022b19a928b876597844ebde9e5990661086a2e2f00b0142d382a0d4b0",
+      "report_sha256": "e9f9da459d7cd29fb0aca96f4aba8c7c3e6b4f8c966aa383a8aa95b46effb8b7",
+      "git_sha": "a6188aa6cf0a",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/healthy.json --json"
+    },
+    "regression.json": {
+      "path": "docs/evidence/regression.json",
+      "scenario": "bittensor-subnet-template-pr1",
+      "status": "fail",
+      "exit_code": 1,
+      "file_sha256": "d45879e9d01a2e1ffbf324ea49a933b27db02c1846501cc6763cab12a32f3c4c",
+      "report_sha256": "e379556c702c2d1b69d94d513babfc68598c538b354185e08d63698c0f23e749",
+      "git_sha": "a6188aa6cf0a",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/regression.json --json"
+    },
+    "recovery.json": {
+      "path": "docs/evidence/recovery.json",
+      "scenario": "healthy",
+      "status": "pass",
+      "exit_code": 0,
+      "file_sha256": "e62978c7e6a1c29c5aca1ac9c6abdaf3b523dc15ac01b35d913f5aa90750a934",
+      "report_sha256": "d213fdaada2ebb3d82f54564b7baf1f394d58d0bddfbdf9e53c0042b204ef5bc",
+      "git_sha": "a6188aa6cf0a",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/recovery.json --json"
+    },
+    "stale-version.json": {
+      "path": "docs/evidence/stale-version.json",
+      "scenario": "stale-version",
+      "status": "fail",
+      "exit_code": 1,
+      "file_sha256": "ac1dbe7d1f4967b2a86c465f920e7e45ce8c7b70e83973d4d66e58a00280eb4d",
+      "report_sha256": "f30ae80d3a5abf9ab3891e25142c8b0821e803b43665aba1ad0598ff47351e30",
+      "git_sha": "53173d818283",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/stale-version.json --json"
+    },
+    "stale-version-pass.json": {
+      "path": "docs/evidence/stale-version-pass.json",
+      "scenario": "stale-version",
+      "status": "pass",
+      "exit_code": 0,
+      "file_sha256": "283297cb7ff8fed8f8134a9b5f7b97544906801e411a385563cb121152231a05",
+      "report_sha256": "e58cfe81eb605499bea32e0e8b970a5181c7e38ba32197c37ba8dcc6e758ae06",
+      "git_sha": "53173d818283",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/stale-version-pass.json --json"
+    },
+    "uid-reuse.json": {
+      "path": "docs/evidence/uid-reuse.json",
+      "scenario": "uid-reuse",
+      "status": "fail",
+      "exit_code": 1,
+      "file_sha256": "57a4758ffacfd3ebc52426711bd63b27b2a5a5a11a1e788b13f47aa16ac45a39",
+      "report_sha256": "5b5479bdcb08c68771d4e9b76d11fc2ee51777e5d30b76e76e7892ea36685309",
+      "git_sha": "53173d818283",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/uid-reuse.json --json"
+    },
+    "uid-reuse-pass.json": {
+      "path": "docs/evidence/uid-reuse-pass.json",
+      "scenario": "uid-reuse",
+      "status": "pass",
+      "exit_code": 0,
+      "file_sha256": "343d837b3564e7341992075b9ef42f9f6940b42b0978c44e42a5afbf310929c0",
+      "report_sha256": "518c1d03dab280f79561dea91275812615b554659e218308cdea62816c75f0e1",
+      "git_sha": "53173d818283",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/uid-reuse-pass.json --json"
+    },
+    "swap-hotkey-trap.json": {
+      "path": "docs/evidence/swap-hotkey-trap.json",
+      "scenario": "swap-hotkey-trap",
+      "status": "fail",
+      "exit_code": 1,
+      "file_sha256": "8bda0900ff09930e478d3db5b1972949c828faf1247300e7e720673bd905667c",
+      "report_sha256": "b702ed3b92305f84b407ebd6bca8a16b2b794edf54db6e519a0c382476ada934",
+      "git_sha": "53173d818283",
+      "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+      "verify_command": "sr verify-evidence docs/evidence/swap-hotkey-trap.json --json"
+    }
+  }
+}

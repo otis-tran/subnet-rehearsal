@@ -1,0 +1,93 @@
+{
+  "adapter": "http-latency",
+  "assertions": {
+    "swap_hotkey": {
+      "extrinsic_id": "112-0003",
+      "new_validator_hotkey": "5EPN8LSMzwMF1E6xgZrGieoMssUzMeximLUT58V7YL8Aneem"
+    }
+  },
+  "attempts": 6,
+  "carrier_fee_rao": 0,
+  "diagnostics": [
+    {
+      "code": "COMMIT_UNREVEALABLE_AFTER_SWAP",
+      "severity": "error",
+      "title": "Pending weight commit cannot be revealed after swap_hotkey",
+      "cause": "A commit was submitted before swapping the hotkey, so neither the old nor the new hotkey can reveal it (upstream RaoFoundation/subtensor#3368).",
+      "fix": "Reveal or wait out pending commits before calling swap_hotkey, then resubmit weights.",
+      "retryable": false
+    }
+  ],
+  "dispatch_error": null,
+  "divergence_summary": {
+    "scenario": "swap-hotkey-trap",
+    "offline_source": "mock scoring check (adapter.score vs expected_weights, no chain)",
+    "offline_status": "pass",
+    "localnet_status": "fail",
+    "divergent": true,
+    "expected_weights": {
+      "1": 0.5,
+      "2": 0.5
+    },
+    "observed_weights": {},
+    "diagnostic_code": "COMMIT_UNREVEALABLE_AFTER_SWAP"
+  },
+  "duration_ms": 72076.139,
+  "error": "COMMIT_UNREVEALABLE_AFTER_SWAP: pending weight commit was not revealed after swap_hotkey; neither the old nor the new hotkey applied weights (swap_extrinsic=112-0003)",
+  "evidence_manifest": {
+    "manifest_version": "1.0",
+    "report_sha256": "b702ed3b92305f84b407ebd6bca8a16b2b794edf54db6e519a0c382476ada934",
+    "git_sha": "53173d818283",
+    "image_digest": "ghcr.io/raofoundation/subtensor-localnet@sha256:6199daa887c28a3fcbc6524ba4e34a714ab9c0c9e181d1da90eca97c2f27cd9e",
+    "sdk_version": "11.3.11",
+    "python_version": "3.12.13",
+    "platform": "Darwin/arm64"
+  },
+  "exit_code": 1,
+  "expected_weights": {
+    "1": 0.5,
+    "2": 0.5
+  },
+  "extrinsic_id": "107-0002",
+  "finalized_block": 171,
+  "injected_delay_ms": 0,
+  "integration_type": "builtin",
+  "latency_budget_ms": 1000.0,
+  "latency_ms": 2.124,
+  "miners": [
+    {
+      "name": "miner-a",
+      "uid": 1,
+      "ok": true,
+      "latency_ms": 2.124,
+      "injected_delay_ms": 0,
+      "status_code": 200,
+      "error": null
+    },
+    {
+      "name": "miner-b",
+      "uid": 2,
+      "ok": true,
+      "latency_ms": 1.982,
+      "injected_delay_ms": 0,
+      "status_code": 200,
+      "error": null
+    }
+  ],
+  "netuid": 2,
+  "observed_weights": {},
+  "payload_source": "sr_default",
+  "peak_ram_bytes": 1858097152,
+  "peak_ram_method": "cgroup:memory.peak",
+  "retry_count": 0,
+  "retryable": false,
+  "reveal_round": 34958742,
+  "run_id": "4606300ecb6f",
+  "scenario": "swap-hotkey-trap",
+  "schema_version": "2.1",
+  "stage": "verify_outcome",
+  "status": "fail",
+  "tx_block": 107,
+  "validator_uid": 0,
+  "weight_tolerance": 3.0518043793392844e-05
+}

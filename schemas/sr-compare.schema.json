@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://subnetrehearsal.dev/schemas/sr-compare.schema.json",
+  "title": "sr compare output",
+  "description": "JSON output contract for `sr compare --json`.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "exit_code",
+        "baseline_scenario",
+        "current_scenario",
+        "max_weight_drift_threshold",
+        "max_abs_drift",
+        "weights",
+        "latency_delta_ms",
+        "latency_ratio",
+        "retry_delta",
+        "carrier_fee_delta_rao",
+        "finality_lag_delta_blocks",
+        "warnings",
+        "reasons"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "exit_code": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "baseline_scenario": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "current_scenario": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max_weight_drift_threshold": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_abs_drift": {
+          "type": "number",
+          "minimum": 0
+        },
+        "weights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "uid",
+              "baseline",
+              "current",
+              "delta",
+              "abs_delta",
+              "status"
+            ],
+            "properties": {
+              "uid": {
+                "type": "string",
+                "minLength": 1
+              },
+              "baseline": {
+                "type": "number"
+              },
+              "current": {
+                "type": "number"
+              },
+              "delta": {
+                "type": "number"
+              },
+              "abs_delta": {
+                "type": "number",
+                "minimum": 0
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail"
+                ]
+              }
+            }
+          }
+        },
+        "latency_delta_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "latency_ratio": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "retry_delta": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "carrier_fee_delta_rao": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "finality_lag_delta_blocks": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "html": {
+              "type": "string"
+            },
+            "markdown": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "exit_code",
+        "error"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "error"
+          ]
+        },
+        "exit_code": {
+          "type": "integer",
+          "enum": [
+            2
+          ]
+        },
+        "error": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    }
+  ]
+}
