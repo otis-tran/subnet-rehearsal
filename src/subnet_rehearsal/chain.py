@@ -4,30 +4,32 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
-import re
 import time
-import uuid
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
 import bittensor as bt
-from bittensor.result import (
-    ERRORS,
-    ChainError,
-    ErrorCode,
-    ExtrinsicResult,
-    chain_error_from_dispatch,
+from bittensor.result import ExtrinsicResult
+
+from subnet_rehearsal import chain_compat
+from subnet_rehearsal.chain_compat import (  # noqa: F401 - public re-exports
+    BURNED_REGISTER_SETUP_PERIOD,
+    SUDO_SETUP_PERIOD,
+    DevSigners,
+    EphemeralWallet,
+    _sanitize_signer_namespace,
+    _wallet_from_uris,
+    create_ephemeral_dev_signers,
+    create_ephemeral_replacement_hotkey,
+    decode_dispatch_error,
 )
-from bittensor.wallets import Keypair
 
 DEFAULT_WS_URL = "ws://127.0.0.1:9944"
 MAX_RETRIES = 8
 MIN_WEIGHTS_BLOCK = 100
 WEIGHT_TOLERANCE = 2 / 65535
-BURNED_REGISTER_SETUP_PERIOD = 128
-SUDO_SETUP_PERIOD = 128
 WINDOW_RETRY_ERROR = "AdminActionProhibitedDuringWeightsWindow"
 ADMIN_RETRY_ERRORS = frozenset({WINDOW_RETRY_ERROR, "TxRateLimitExceeded"})
 
@@ -105,74 +107,6 @@ class WeightSubmission:
     reconciled: bool = False
 
 
-class EphemeralWallet:
-    """In-memory KeyedWallet backed by ephemeral dev keypairs without storing URIs."""
-
-    def __init__(self, coldkey: Keypair, hotkey: Keypair) -> None:
-        self._coldkey = coldkey
-        self._hotkey = hotkey
-
-    @property
-    def coldkey(self) -> Keypair:
-        return self._coldkey
-
-    @property
-    def coldkeypub(self) -> Keypair:
-        return self._coldkey
-
-    @property
-    def hotkey(self) -> Keypair:
-        return self._hotkey
-
-    def __repr__(self) -> str:
-        return (
-            f"EphemeralWallet(coldkey={self._coldkey.ss58_address!r}, "
-            f"hotkey={self._hotkey.ss58_address!r})"
-        )
-
-
-@dataclass(frozen=True)
-class DevSigners:
-    """Separate ephemeral dev signers for subnet owner/validator and miners."""
-
-    validator: EphemeralWallet
-    miner_a: EphemeralWallet
-    miner_b: EphemeralWallet
-    stranger: EphemeralWallet
-
-
-def _wallet_from_uris(cold_uri: str, hot_uri: str) -> EphemeralWallet:
-    # Build keypairs immediately and drop the URI strings so they are never retained.
-    return EphemeralWallet(
-        coldkey=Keypair.create_from_uri(cold_uri),
-        hotkey=Keypair.create_from_uri(hot_uri),
-    )
-
-
-def _sanitize_signer_namespace(namespace: str | None) -> str:
-    if namespace is None:
-        return uuid.uuid4().hex[:12]
-    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "-", str(namespace)).strip("-_")
-    return cleaned or uuid.uuid4().hex[:12]
-
-
-def create_ephemeral_dev_signers(namespace: str | None = None) -> DevSigners:
-    """Create separate ephemeral dev signers (//Bob, //Charlie, //Alice) without exposing URIs."""
-    tag = _sanitize_signer_namespace(namespace)
-    return DevSigners(
-        validator=_wallet_from_uris("//Bob", f"//Bob//validator//{tag}"),
-        miner_a=_wallet_from_uris("//Charlie", f"//Charlie//miner-a//{tag}"),
-        miner_b=_wallet_from_uris("//Alice", f"//Alice//miner-b//{tag}"),
-        stranger=_wallet_from_uris("//Dave", f"//Dave//stranger//{tag}"),
-    )
-
-
-def create_ephemeral_replacement_hotkey(namespace: str | None = None) -> EphemeralWallet:
-    """Create a fresh coldkey-owned hotkey for the swap_hotkey regression scenario."""
-    tag = _sanitize_signer_namespace(namespace)
-    return _wallet_from_uris("//Bob", f"//Bob//replacement-hotkey//{tag}")
-
-
 def is_loopback_host(host: str | None) -> bool:
     if not host:
         return False
@@ -200,105 +134,6 @@ def connect_subtensor(ws_url: str = DEFAULT_WS_URL) -> bt.Subtensor:
     """Validate loopback endpoint and construct a bt.Subtensor client."""
     validated = validate_loopback_ws_url(ws_url)
     return bt.Subtensor(validated, fallback_endpoints=[], archive_endpoints=[])
-
-
-def decode_dispatch_error(error: Any) -> dict[str, Any] | None:
-    """Decode a ChainError, ExtrinsicResult, or raw DispatchError into actionable info."""
-    if error is None:
-        return None
-
-    if isinstance(error, ExtrinsicResult):
-        if error.success and error.error is None:
-            return None
-        error = error.error or error.message
-
-    if isinstance(error, dict):
-        module_name: str | None = None
-        if "Module" in error and isinstance(error["Module"], dict):
-            mod = error["Module"]
-            try:
-                pallet_idx = int(mod.get("index", -1))
-            except (TypeError, ValueError):
-                pallet_idx = -1
-            raw_err = mod.get("error")
-            try:
-                if isinstance(raw_err, str):
-                    err_idx = int(raw_err.removeprefix("0x")[:2] or "0", 16)
-                elif isinstance(raw_err, (list, tuple)) and raw_err:
-                    err_idx = int(raw_err[0])
-                else:
-                    err_idx = int(raw_err or 0)
-            except (TypeError, ValueError):
-                err_idx = -1
-            info = ERRORS.get((pallet_idx, err_idx))
-            if info is not None:
-                module_name = info.pallet
-        else:
-            for key in (
-                "BadOrigin",
-                "CannotLookup",
-                "Other",
-                "Token",
-                "Arithmetic",
-                "Transactional",
-                "Exhausted",
-                "Corruption",
-                "Unavailable",
-                "RootNotAllowed",
-            ):
-                if key in error:
-                    module_name = key
-                    break
-
-        try:
-            chain_err = chain_error_from_dispatch(error)
-        except (TypeError, ValueError):
-            return {
-                "module": module_name,
-                "name": "UnknownDispatchError",
-                "code": None,
-                "message": str(error),
-                "actionable": None,
-            }
-        return {
-            "module": module_name,
-            "name": chain_err.name,
-            "code": chain_err.code.value,
-            "message": chain_err.message,
-            "actionable": chain_err.remediation or chain_err.description,
-        }
-
-    if isinstance(error, ChainError):
-        module_name = None
-        if error.name:
-            for info in ERRORS.values():
-                if info.name == error.name:
-                    module_name = info.pallet
-                    break
-        return {
-            "module": module_name,
-            "name": error.name,
-            "code": error.code.value if isinstance(error.code, ErrorCode) else str(error.code),
-            "message": error.message,
-            "actionable": error.description or error.remediation,
-        }
-
-    if isinstance(error, Exception):
-        return {
-            "module": None,
-            "name": type(error).__name__,
-            "code": ErrorCode.UNKNOWN.value,
-            "message": str(error),
-            "actionable": "Inspect the error message and localnet logs.",
-        }
-
-    return {
-        "module": None,
-        "name": None,
-        "code": ErrorCode.UNKNOWN.value,
-        "message": str(error),
-        "actionable": "Inspect the error message and localnet logs.",
-    }
 
 
 def _is_retryable_failure(
@@ -478,15 +313,14 @@ async def _submit_burned_register_direct(
     On the digest-pinned fast-block localnet, BurnedRegister has
     ``mev_shield_required=True`` and the SDK's default 8-block Shield era expires
     before inclusion (0/6 in the 16/12 spike). Submitting the composed call via
-    the pinned SDK's internal ``_substrate.submit`` with ``period=128`` succeeds
-    deterministically (6/6). Only setup registration bypasses MEV Shield;
-    ``SetWeights`` keeps using the public shielded/retry path.
+    the pinned SDK's internal subscriber transport via ``chain_compat`` with
+    ``period=128`` succeeds deterministically (6/6). Only setup registration
+    bypasses MEV Shield; ``SetWeights`` keeps using the public shielded/retry path.
 
-    Returns ``None`` when the client has no ``_substrate`` (test doubles / legacy
-    clients), so callers fall back to ``execute_with_retry``.
+    Returns ``None`` when the client has no internal raw substrate transport
+    (test doubles / legacy clients), so callers fall back to ``execute_with_retry``.
     """
-    substrate = getattr(client, "_substrate", None)
-    if substrate is None:
+    if not chain_compat.has_raw_transport(client):
         return None
 
     intent = bt.BurnedRegister(netuid=netuid, hotkey_ss58=target_hotkey)
@@ -500,13 +334,11 @@ async def _submit_burned_register_direct(
         result: ExtrinsicResult | None = None
         exc: Exception | None = None
         try:
-            call = await intent.build(substrate, wallet)
-            result = await substrate.submit(
-                call,
-                wallet.coldkey,
+            result = await chain_compat.submit_unshielded_intent(
+                client,
+                intent,
+                wallet,
                 period=BURNED_REGISTER_SETUP_PERIOD,
-                wait_for_inclusion=True,
-                wait_for_finalization=True,
             )
         except Exception as err:  # noqa: BLE001 - classified below
             exc = err
@@ -551,7 +383,8 @@ async def burned_register(
     """Register a hotkey on ``netuid`` via BurnedRegister and verify its UID.
 
     Uses the direct unshielded setup helper when the client exposes the pinned
-    SDK's ``_substrate`` transport, otherwise falls back to ``execute_with_retry``.
+    SDK raw transport via ``chain_compat``, otherwise falls back to
+    ``execute_with_retry``.
     """
     target_hotkey = hotkey_ss58 or wallet.hotkey.ss58_address
 

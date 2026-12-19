@@ -36,12 +36,15 @@ sr reset --json
 
 - [README.md](README.md): Product overview, regression proof table, verified stack, quickstart, and `SubnetAdapter` guide
 - [SKILL.md](SKILL.md): Agent CLI workflow, exit codes, and allowlisted JSON report schema
+- [docs/architecture.md](docs/architecture.md): Module responsibilities, security boundaries, and contributor guide
 - [docs/benchmarks.md](docs/benchmarks.md): Measured Linux x86-64 and macOS arm64 live E2E + offline benchmarks
 - [docs/evidence/manifest.json](docs/evidence/manifest.json): SHA-256 manifest for `healthy.json`, `regression.json`, `recovery.json`, `stale-version*.json`, `uid-reuse*.json`, and `swap-hotkey-trap.json`
 
 ## Source & CI
 
 - [src/subnet_rehearsal/cli.py](src/subnet_rehearsal/cli.py): `sr` CLI (`doctor`, `audit`, `run`, `lifecycle`, `report`, `compare`, `verify-evidence`, `init`, `reset`)
+- [src/subnet_rehearsal/runner.py](src/subnet_rehearsal/runner.py): Scenario execution runner extracted from the CLI lifecycle
+- [src/subnet_rehearsal/chain_compat.py](src/subnet_rehearsal/chain_compat.py): Pinned SDK compatibility boundary and `sdk_localnet_compat` probe
 - [src/subnet_rehearsal/chain.py](src/subnet_rehearsal/chain.py): Disposable localnet lifecycle, MEV Shield retry loop, and finalized weight verification
 - [src/subnet_rehearsal/adapter.py](src/subnet_rehearsal/adapter.py): `SubnetAdapter` protocol and dynamic loader
 - [src/subnet_rehearsal/evidence.py](src/subnet_rehearsal/evidence.py): Canonical SHA-256 `evidence_manifest` builder and verifier

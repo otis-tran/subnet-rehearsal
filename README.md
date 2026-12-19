@@ -3,7 +3,7 @@
 > **SubnetRehearsal (`sr`)** tests Bittensor validator weights on a real local chain before you deploy.
 > Unit tests mock the blockchain, and monitors only alert after broken weights hit mainnet — `sr` starts a clean, disposable Subtensor localnet in Docker, submits your validator's real `SetWeights` extrinsic, and verifies the **finalized weights on-chain** in one command with no wallet or testnet TAO.
 
-**Links:** [Benchmarks](docs/benchmarks.md) · [Evidence Pack](docs/evidence/manifest.json) · [SDK & localnet notes](docs/subtensor-localnet-and-sdk.md) · [Case study](docs/case-study-bittensor-subnet-template.md) · [Agent Contract (`llms.txt`)](llms.txt)
+**Links:** [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks.md) · [Evidence Pack](docs/evidence/manifest.json) · [SDK & localnet notes](docs/subtensor-localnet-and-sdk.md) · [Case study](docs/case-study-bittensor-subnet-template.md) · [Agent Contract (`llms.txt`)](llms.txt)
 
 ## What It Catches (That Mocks Miss)
 
@@ -212,8 +212,9 @@ importing production subnet code; production imports should declare
 `integration_type = "production_import"` (or use `build_weights_payload`).
 
 See [SKILL.md](SKILL.md) for the JSON contract,
-[docs/subtensor-localnet-and-sdk.md](docs/subtensor-localnet-and-sdk.md) for
-runtime details, [docs/benchmarks.md](docs/benchmarks.md) for measured results,
+[docs/architecture.md](docs/architecture.md) for module boundaries and contributor
+guidance, [docs/subtensor-localnet-and-sdk.md](docs/subtensor-localnet-and-sdk.md)
+for runtime details, [docs/benchmarks.md](docs/benchmarks.md) for measured results,
 [docs/evidence/manifest.json](docs/evidence/manifest.json) for the evidence
 index, [docs/case-study-bittensor-subnet-template.md](docs/case-study-bittensor-subnet-template.md)
 for an integration case study, and [LICENSE](LICENSE) (MIT).

@@ -1,0 +1,51 @@
+name: SDK Compatibility Check
+
+# Manual by default to avoid spending Actions minutes on every push.
+# Enable the weekly schedule below when periodic drift alerts are wanted.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    name: SDK compatibility (${{ matrix.sdk }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: ${{ matrix.sdk == 'latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [pinned, latest]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 and locked dependencies (pinned)
+        run: uv sync --frozen --python 3.12 --extra test
+
+      - name: Probe latest bittensor for early drift warning
+        if: matrix.sdk == 'latest'
+        run: uv pip install --python .venv/bin/python --upgrade bittensor
+
+      - name: Show effective bittensor version
+        run: uv run --no-sync python -c "import bittensor as bt; print(bt.__version__)"
+
+      - name: Check host prerequisites and SDK compatibility (pinned)
+        if: matrix.sdk == 'pinned'
+        run: uv run --no-sync sr doctor --json
+
+      - name: Probe SDK compatibility (latest)
+        if: matrix.sdk == 'latest'
+        run: uv run --no-sync python -c "import json; from pathlib import Path; from subnet_rehearsal.chain_compat import probe_sdk_compat; out = probe_sdk_compat(root=Path('.')); print(json.dumps(out)); assert out.get('version_key_supported') and out.get('commit_reveal_supported')"
+
+      - name: Run offline unit tests
+        run: uv run --no-sync pytest -q -m "not e2e"

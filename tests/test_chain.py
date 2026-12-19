@@ -7,7 +7,7 @@ from bittensor.reads.subnets import SubnetLifecycleState
 from bittensor.result import ChainError, ErrorCode, ExtrinsicResult
 from bittensor.wallets import Keypair
 
-from subnet_rehearsal import chain
+from subnet_rehearsal import chain, chain_compat
 
 
 class FakeWeightsNamespace:
@@ -777,3 +777,87 @@ def test_poll_finalized_weights_empty_grace_window():
     )
     assert fin_block == 110
     assert observed == {}
+
+
+def test_chain_compat_submit_unshielded_intent_with_and_without_substrate():
+    calls = []
+
+    class FakeSubstrate:
+        async def submit(self, call, keypair, **kwargs):
+            calls.append((call, kwargs))
+            return ExtrinsicResult(success=True, extrinsic_id="10-1")
+
+    class FakeIntent:
+        async def build(self, substrate, wallet):
+            return "built-call"
+
+    class ClientWithSubstrate:
+        _substrate = FakeSubstrate()
+
+    class ClientWithoutSubstrate:
+        pass
+
+    wallet = chain.create_ephemeral_dev_signers().validator
+    result = asyncio.run(
+        chain_compat.submit_unshielded_intent(ClientWithSubstrate(), FakeIntent(), wallet)
+    )
+    assert result is not None
+    assert result.success is True
+    assert calls[0][0] == "built-call"
+    kwargs = calls[0][1]
+    assert kwargs["period"] == chain_compat.BURNED_REGISTER_SETUP_PERIOD == 128
+    assert kwargs["wait_for_inclusion"] is True
+    assert kwargs["wait_for_finalization"] is True
+    assert chain_compat.has_raw_transport(ClientWithSubstrate()) is True
+    assert chain_compat.has_raw_transport(ClientWithoutSubstrate()) is False
+    assert (
+        asyncio.run(
+            chain_compat.submit_unshielded_intent(
+                ClientWithoutSubstrate(), FakeIntent(), wallet
+            )
+        )
+        is None
+    )
+
+
+def test_chain_compat_probe_sdk_compat_digest_and_symbols(tmp_path):
+    compose = tmp_path / "docker-compose.yml"
+    compose.write_text(f"services:\n  subtensor:\n    image: {chain_compat.PINNED_IMAGE_DIGEST}\n", encoding="utf-8")
+    fake_sdk = SimpleNamespace(
+        __version__=chain_compat.TESTED_SDK_VERSION,
+        SetWeights=object(),
+        SetHyperparameter=object(),
+        Subtensor=object(),
+    )
+    payload = chain_compat.probe_sdk_compat(
+        root=tmp_path, import_module=lambda _name: fake_sdk
+    )
+    assert payload["sdk_version"] == "11.3.11"
+    assert payload["pinned_image_digest"] == chain_compat.PINNED_IMAGE_DIGEST
+    assert payload["digest_matches_tested"] is True
+    assert "warning" not in payload
+
+    drifted = "ghcr.io/raofoundation/subtensor-localnet@sha256:" + "0" * 64
+    compose.write_text(f"services:\n  subtensor:\n    image: {drifted}\n", encoding="utf-8")
+    drifted_payload = chain_compat.probe_sdk_compat(
+        root=tmp_path, import_module=lambda _name: fake_sdk
+    )
+    assert drifted_payload["digest_matches_tested"] is False
+    assert drifted_payload["pinned_image_digest"] == drifted
+    assert "warning" in drifted_payload
+
+    compose.unlink()
+    with pytest.raises(chain_compat.SdkCompatError, match="sha256"):
+        chain_compat.probe_sdk_compat(root=tmp_path, import_module=lambda _name: fake_sdk)
+
+    incomplete = SimpleNamespace(__version__="11.3.11")
+    with pytest.raises(chain_compat.SdkCompatError, match="SetWeights"):
+        chain_compat.probe_sdk_compat(
+            root=tmp_path, import_module=lambda _name: incomplete
+        )
+
+    def fail_import(_name):
+        raise ImportError("no bittensor")
+
+    with pytest.raises(chain_compat.SdkCompatError, match="Failed to import bittensor"):
+        chain_compat.probe_sdk_compat(root=tmp_path, import_module=fail_import)
