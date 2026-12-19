@@ -160,6 +160,7 @@ COMPARE_OUTPUT_SCHEMA: dict[str, Any] = {
                 "finality_lag_delta_blocks": {"type": ["integer", "null"]},
                 "warnings": {"type": "array", "items": {"type": "string"}},
                 "reasons": {"type": "array", "items": {"type": "string"}},
+                "attribution": {"type": "array", "items": {"type": "string"}},
                 "outputs": {
                     "type": "object",
                     "additionalProperties": False,

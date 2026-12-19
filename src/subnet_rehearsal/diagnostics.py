@@ -50,8 +50,8 @@ _RULES: tuple[tuple[str, re.Pattern[str], str, str, str, bool], ...] = (
             "extrinsic submission succeeded but a stranger hotkey received the weight."
         ),
         (
-            "Map scores through the current UID-to-hotkey view before building the payload "
-            "instead of caching UID numbers across registration changes."
+            "HOLD submission for drifted UIDs instead of submitting cached UIDs; re-read the "
+            "current UID-to-hotkey map at submit time and map scores by hotkey before building SetWeights."
         ),
         False,
     ),

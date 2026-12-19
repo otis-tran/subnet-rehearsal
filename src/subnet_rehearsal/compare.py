@@ -33,6 +33,66 @@ def _finality_lag(data: Mapping[str, Any]) -> int | None:
     return int(fin - tx)
 
 
+def _diagnostic_codes(data: Mapping[str, Any]) -> list[str]:
+    diags = data.get("diagnostics")
+    if not isinstance(diags, list):
+        return []
+    codes: list[str] = []
+    for item in diags:
+        if isinstance(item, Mapping):
+            if str(item.get("severity", "")).lower() == "info":
+                continue
+            code = item.get("code")
+            if isinstance(code, str) and code and code not in codes:
+                codes.append(code)
+    return codes
+
+
+def _build_attribution(
+    *,
+    base: Mapping[str, Any],
+    curr: Mapping[str, Any],
+    weight_diffs: list[dict[str, Any]],
+    max_weight_drift: float,
+    latency_ratio: float | None,
+    max_latency_ratio: float | None,
+    retry_delta: int | None,
+    max_retry_delta: int | None,
+    finality_lag_delta: int | None,
+) -> list[str]:
+    """Summarize likely drivers behind a baseline-vs-current regression."""
+    drivers: list[str] = []
+
+    base_codes = set(_diagnostic_codes(base))
+    for code in _diagnostic_codes(curr):
+        if code not in base_codes:
+            drivers.append(f"diagnostic:{code}")
+
+    drifted = [row for row in weight_diffs if row.get("status") == "fail"]
+    if drifted:
+        top = max(drifted, key=lambda r: float(r.get("abs_delta", 0.0)))
+        drivers.append(
+            f"weight_drift (UID {top['uid']} {top['delta']:+.4f}, limit {max_weight_drift:.4f})"
+        )
+
+    if (
+        latency_ratio is not None
+        and max_latency_ratio is not None
+        and latency_ratio > max_latency_ratio
+    ):
+        drivers.append(f"latency_ratio ({latency_ratio:.2f}x > {max_latency_ratio:.2f}x)")
+
+    if retry_delta is not None and max_retry_delta is not None and retry_delta > max_retry_delta:
+        drivers.append(f"mev_retries ({retry_delta:+d} > +{max_retry_delta})")
+    elif retry_delta is not None and retry_delta > 0 and curr.get("status") == "fail":
+        drivers.append(f"mev_retries ({retry_delta:+d})")
+
+    if finality_lag_delta is not None and finality_lag_delta > 0 and curr.get("status") == "fail":
+        drivers.append(f"finality_lag ({finality_lag_delta:+d} blocks)")
+
+    return drivers
+
+
 def compare_reports(
     baseline: Mapping[str, Any],
     current: Mapping[str, Any],
@@ -137,6 +197,21 @@ def compare_reports(
         reasons.append("Current report status is 'fail'")
 
     failed = bool(reasons)
+    attribution = (
+        _build_attribution(
+            base=base,
+            curr=curr,
+            weight_diffs=weight_diffs,
+            max_weight_drift=max_weight_drift,
+            latency_ratio=latency_ratio,
+            max_latency_ratio=max_latency_ratio,
+            retry_delta=retry_delta,
+            max_retry_delta=max_retry_delta,
+            finality_lag_delta=finality_lag_delta,
+        )
+        if failed
+        else []
+    )
     return {
         "status": "fail" if failed else "pass",
         "exit_code": 1 if failed else 0,
@@ -152,6 +227,7 @@ def compare_reports(
         "finality_lag_delta_blocks": finality_lag_delta,
         "warnings": warnings,
         "reasons": reasons,
+        "attribution": attribution,
     }
 
 

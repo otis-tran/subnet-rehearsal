@@ -293,10 +293,13 @@ def render_markdown(
                 "| ---: | --- | --- | ---: | ---: | ---: |",
             ]
         )
+        has_misassigned = False
         for row in drift:
             if not isinstance(row, Mapping):
                 continue
             misassigned = row.get("misassigned_weight", 0.0)
+            if _is_num(misassigned) and float(misassigned) > 1e-6:
+                has_misassigned = True
             lines.append(
                 f"| `{_md_cell(row.get('uid', '—'))}` | "
                 f"`{_md_cell(report_mod.redact_text(str(row.get('hotkey_at_score') or '—')))}` | "
@@ -304,6 +307,11 @@ def render_markdown(
                 f"`{_md_cell(_fmt_weight(row.get('expected_hotkey_weight')))}` | "
                 f"`{_md_cell(_fmt_weight(row.get('observed_weight')))}` | "
                 f"**{_md_cell(_fmt_weight(misassigned))}** |"
+            )
+        if has_misassigned:
+            lines.append(
+                "\n> **Recommended action: HOLD** — Do not submit cached UIDs when hotkey drift is "
+                "detected; hold submission and re-map scores through the current UID-to-hotkey view."
             )
         lines.append("")
 
@@ -528,6 +536,17 @@ def _build_compare_section(compare_diff: Mapping[str, Any] | None) -> str:
         f'<p class="muted mono">{html.escape(" · ".join(deltas))}</p>' if deltas else ""
     )
 
+    attribution = compare_diff.get("attribution")
+    attribution_html = ""
+    if isinstance(attribution, list) and attribution:
+        drivers_html = ", ".join(
+            f"<code>{html.escape(report_mod.redact_text(str(d)))}</code>"
+            for d in attribution
+        )
+        attribution_html = (
+            f'<p class="detail-line"><strong>Likely drivers:</strong> {drivers_html}</p>'
+        )
+
     reasons = [
         f'<li>{html.escape(report_mod.redact_text(str(r)))}</li>'
         for r in compare_diff.get("reasons", [])
@@ -553,6 +572,7 @@ def _build_compare_section(compare_diff: Mapping[str, Any] | None) -> str:
             · Max weight drift: <strong class="mono">{max_drift}</strong> (limit <span class="mono">{threshold}</span>)
           </p>
           {delta_line}
+          {attribution_html}
           <div class="table-wrap">
             <table>
               <thead>
@@ -701,11 +721,14 @@ def _build_drift_section(data: Mapping[str, Any]) -> str:
     if not isinstance(drift, list) or not drift:
         return ""
     rows_html: list[str] = []
+    has_misassigned = False
     for row in drift:
         if not isinstance(row, Mapping):
             continue
         misassigned = row.get("misassigned_weight", 0.0)
         misassigned_num = float(misassigned) if _is_num(misassigned) else 0.0
+        if misassigned_num > 1e-6:
+            has_misassigned = True
         pill_cls = "pill-mismatch" if misassigned_num > 1e-6 else "pill-ok"
         rows_html.append(
             "<tr>"
@@ -717,6 +740,13 @@ def _build_drift_section(data: Mapping[str, Any]) -> str:
             f'<td><span class="pill {pill_cls}">{html.escape(_fmt_weight(misassigned))}</span></td>'
             "</tr>"
         )
+    hold_note = (
+        '<p class="muted" style="margin-top:0.75rem"><strong>Recommended action: HOLD</strong> — '
+        "Do not submit cached UIDs when hotkey drift is detected; hold submission and re-map scores "
+        "through the current UID-to-hotkey view.</p>"
+        if has_misassigned
+        else ""
+    )
     return f"""
         <section class="card" aria-labelledby="drift-heading">
           <div class="section-head">
@@ -738,6 +768,7 @@ def _build_drift_section(data: Mapping[str, Any]) -> str:
               <tbody>{''.join(rows_html)}</tbody>
             </table>
           </div>
+          {hold_note}
         </section>
     """
 
@@ -1509,6 +1540,12 @@ def render_compare_markdown(diff: Mapping[str, Any]) -> str:
         lines.append("")
         lines.append("- " + " · ".join(deltas))
 
+    attribution = diff.get("attribution")
+    if isinstance(attribution, list) and attribution:
+        drivers = ", ".join(
+            f"`{_md_cell(report_mod.redact_text(str(d)))}`" for d in attribution
+        )
+        lines.append(f"- **Likely drivers:** {drivers}")
     for warn in diff.get("warnings", []):
         lines.append(f"- **Warning:** {report_mod.redact_text(str(warn))}")
     for reason in diff.get("reasons", []):
@@ -1544,6 +1581,13 @@ def render_compare_html(diff: Mapping[str, Any]) -> str:
         f"<li>{html.escape(report_mod.redact_text(str(w)))}</li>"
         for w in diff.get("warnings", [])
     )
+    attribution = diff.get("attribution")
+    attribution_html = ""
+    if isinstance(attribution, list) and attribution:
+        drivers_html = ", ".join(
+            f"<code>{html.escape(report_mod.redact_text(str(d)))}</code>" for d in attribution
+        )
+        attribution_html = f"<p><strong>Likely drivers:</strong> {drivers_html}</p>"
     md_escaped = html.escape(render_compare_markdown(diff))
     base_scen = html.escape(str(diff.get("baseline_scenario") or "—"))
     curr_scen = html.escape(str(diff.get("current_scenario") or "—"))
@@ -1574,6 +1618,7 @@ def render_compare_html(diff: Mapping[str, Any]) -> str:
     <span class="badge">{badge_text}</span>
   </div>
   <p>Scenario: <code>{base_scen}</code> → <code>{curr_scen}</code> · Max drift: <strong>{max_drift}</strong> (limit {threshold})</p>
+  {attribution_html}
   <table>
     <thead><tr><th>UID</th><th>Baseline</th><th>Current</th><th>Delta</th><th>Status</th></tr></thead>
     <tbody>{''.join(rows_html)}</tbody>

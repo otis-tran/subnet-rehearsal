@@ -38,7 +38,7 @@ Note: `uid-reuse` runs longer on this machine because owner/admin hyperparameter
 | `uid-reuse` (cached UID) | PASS | FAIL (`UID_HOTKEY_DRIFT`, stranger hotkey `0.1000`) | `210.22s` | Yes |
 | `swap-hotkey-trap` | PASS | FAIL (pending commit not applied) | `72.08s` | Yes |
 
-`simnet` and a dedicated `pytest+mock` harness were not benchmarked in this environment; no figures are claimed for them. `uid-reuse` timings include owner/admin window retries (`AdminActionProhibitedDuringWeightsWindow` / `TxRateLimitExceeded`).
+Baseline comparison above uses established offline mock scoring (`adapter.score()` vs `expected_weights()`, no chain) rather than comparing against other active hackathon submissions. A separate `pytest+mock` harness or manual `btcli` localnet workflow was not timed in this environment; no unmeasured figures are claimed. `uid-reuse` timings include owner/admin window retries (`AdminActionProhibitedDuringWeightsWindow` / `TxRateLimitExceeded`).
 
 ## 2. Offline Tier 1 Benchmarks (No Docker Required)
 

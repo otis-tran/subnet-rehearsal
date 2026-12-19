@@ -141,6 +141,12 @@
             "type": "string"
           }
         },
+        "attribution": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "outputs": {
           "type": "object",
           "additionalProperties": false,
