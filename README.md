@@ -1,21 +1,28 @@
 # SubnetRehearsal
 
-> **30-second hook:** Unit tests mock out Subtensor. Monitors alert *after* broken weights hit mainnet. **SubnetRehearsal (`sr`)** boots a disposable, digest-pinned Subtensor localnet, runs your validator's real `SetWeights` extrinsic, auto-recovers `MevShield` `ShieldInnerExpired` drops, and proves **finalized** on-chain weights in **one CI command** — catching scoring regressions *before merge* with zero wallet setup.
+> **SubnetRehearsal (`sr`)** tests Bittensor validator weights on a real local chain before you deploy.
+> Unit tests mock the blockchain, and monitors only alert after broken weights hit mainnet — `sr` starts a clean, disposable Subtensor localnet in Docker, submits your validator's real `SetWeights` extrinsic, and verifies the **finalized weights on-chain** in one command with no wallet or testnet TAO.
 
 **Links:** [Benchmarks](docs/benchmarks.md) · [Evidence Pack](docs/evidence/manifest.json) · [SDK & localnet notes](docs/subtensor-localnet-and-sdk.md) · [Case study](docs/case-study-bittensor-subnet-template.md) · [Agent Contract (`llms.txt`)](llms.txt)
 
+## What It Catches (That Mocks Miss)
+
+1. **Silent weight drop (`stale-version`):** With commit-reveal enabled, an outdated `version_key` returns `success` at submission time — yet the weights silently disappear at reveal (`{}`).
+2. **Wrong miner gets paid (`uid-reuse`):** After pruning reassigns a UID to a stranger hotkey, a validator using cached UIDs still submits a valid transaction but pays the wrong miner (`UID_HOTKEY_DRIFT`, recommends `HOLD`).
+3. **Stuck commit after hotkey swap (`swap-hotkey-trap`):** Swapping a hotkey while a weight commit is pending leaves the commit unrevealable (`COMMIT_UNREVEALABLE_AFTER_SWAP`).
+
 ## Regression Proof at a Glance
 
-Real-chain `bittensor-subnet-template` ([PR #1](https://github.com/otis-tran/bittensor-subnet-template/pull/1): 1-character bug `==` → `!=` in `reward.py`) + built-in localnet scenarios:
+Measured on real local Subtensor (`bittensor==11.3.11`, pinned `subtensor-localnet` image) — including a 1-character bug (`==` → `!=` in `reward.py`) on [`bittensor-subnet-template` PR #1](https://github.com/otis-tran/bittensor-subnet-template/pull/1):
 
-| Run / Stage | Scenario / Change | Exit | Status | TX / Finalized Block | Observed vs Expected Weights | MEV Retries | Duration |
-| --- | --- | ---: | --- | --- | --- | ---: | ---: |
-| **Baseline (`main`)** | Unmodified `reward.py` (`==`) | `0` | `pass` | `104 / 110` (`104-0002`) | `{1: 1.0000}` (UID 2 `0.0` dropped) | `4` | `68.58s` |
-| **Regression (`PR #1`)** | 1-char bug `==` → `!=` | `1` | `fail` | `121 / 131` (`121-0002`) | UID 1 `0.0000` vs expected `1.0000` | `7` | `73.66s` |
-| **Built-in `healthy`** | Both miners `< 1,000 ms` | `0` | `pass` | `130 / 134` | `{1: 0.5000, 2: 0.5000}` | `0` | `76.97s` |
-| **Built-in `slow-miner`** | Miner B `+1,500 ms` delay | `0` | `pass` | `147 / 153` | `{1: 0.9000, 2: 0.1000}` | `0` | `80.78s` |
-| **Built-in `role-swap`** | Miner A `+1,500 ms` delay | `0` | `pass` | `107 / 114` | `{1: 0.1000, 2: 0.9000}` | `0` | `66.54s` |
-| **Live Validator Bug** | Bugged `slow-miner` scoring | `1` | `fail` | `107 / 114` | UID 1 `0.1000` vs expected `0.9000` | `0` | `68.25s` |
+| Scenario / Run | Offline Mock | Real Local Chain (`sr`) | Exit | TX / Finalized Block | Observed vs Expected Weights | Duration |
+| --- | --- | --- | ---: | --- | --- | ---: |
+| **`stale-version`** (outdated `version_key`, commit-reveal on) | PASS | **FAIL** (`VERSION_KEY_STALE`) | `1` | `146 / 192` | Finalized `{}` (silent drop) | `78.32s` |
+| **`uid-reuse`** (cached UID after pruning) | PASS | **FAIL** (`UID_HOTKEY_DRIFT`) | `1` | `578 / 584` | Stranger hotkey on UID 1 got `0.1000` | `210.22s` |
+| **`swap-hotkey-trap`** (swap with pending commit) | PASS | **FAIL** (`COMMIT_UNREVEALABLE_AFTER_SWAP`) | `1` | `107 / 171` | Pending commit never applied | `72.08s` |
+| **`bittensor-subnet-template` baseline (`main`)** | — | **PASS** | `0` | `104 / 110` (`104-0002`) | `{1: 1.0000}` (UID 2 `0.0` dropped) | `68.58s` |
+| **`bittensor-subnet-template` PR #1 (`==` → `!=`)** | — | **FAIL** | `1` | `121 / 131` (`121-0002`) | UID 1 `0.0000` vs expected `1.0000` | `73.66s` |
+| **Built-in `healthy` / `slow-miner` / `role-swap`** | PASS | **PASS** | `0` | `107–147 / 114–153` | Matches expected within u16 tolerance | `66.5–80.8s` |
 
 Most Bittensor localnet failures happen *before* the first weight lands:
 `MevShield` `ShieldInnerExpired` drops on fast blocks, `weights_rate_limit`
@@ -141,7 +148,7 @@ function through the `SubnetAdapter` protocol with **zero changes to
   by Bittensor 11 as of commit `539b77c`; the adapter runs its unmodified
   `template/validator/reward.py` verbatim on v11 with scoped `bt.logging` and
   `numpy` shims).
-- Demo PR (inverted `==` → `!=` in `reward.py`):
+- Regression PR (inverted `==` → `!=` in `reward.py`):
   [PR #1](https://github.com/otis-tran/bittensor-subnet-template/pull/1)
   - Baseline (`main`): **PASS (exit `0`)**, `extrinsic 104-0002`, blocks `104 / 110`, `68.58s`, `1.64 GiB` RAM, `4` MEV Shield retries recovered automatically.
   - Regression (`demo/reward-regression`): **FAIL (exit `1`)**, `extrinsic 121-0002`, blocks `121 / 131`, `73.66s`, `1.63 GiB` RAM, `7` retries recovered automatically, catching UID 1 `0.0000` vs expected `1.0000`.

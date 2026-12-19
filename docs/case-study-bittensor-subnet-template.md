@@ -9,9 +9,9 @@ Bittensor subnet template (`bittensor-subnet-template`) on the public fork
 - The adapter calls the template's `template/validator/reward.py` directly (with
   scoped `bt.logging`/`numpy` shims for Bittensor v11) without modifying
   `src/subnet_rehearsal/chain.py`.
-- Demo PR (inverted `==` → `!=` in `reward.py`):
+- Regression PR (inverted `==` → `!=` in `reward.py`):
   [PR #1](https://github.com/otis-tran/bittensor-subnet-template/pull/1).
-- Results measured on Linux x86-64 before the regression suite expansion:
+- Measured results on Linux x86-64:
   baseline `exit 0` at blocks `104/110`; regression `exit 1` at blocks
   `121/131`, catching UID 1 receiving `0.0000` instead of `1.0000`.
 

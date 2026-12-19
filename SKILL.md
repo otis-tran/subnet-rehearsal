@@ -30,12 +30,9 @@ packages and without modifying any existing `.venv` (see [README.md](README.md))
    `swap-hotkey-trap`). Flags: `--version-key N` (stale-version PASS pair),
    `--commit-reveal on|off`, `--map-hotkeys` (uid-reuse PASS pair). Capture the
    exit code and stdout even on a nonzero exit.
-   New failure outcomes: `stale-version` exit 1 with `VERSION_KEY_STALE`,
+   Failure outcomes: `stale-version` exit 1 with `VERSION_KEY_STALE`,
    `uid-reuse` exit 1 with `UID_HOTKEY_DRIFT`, `swap-hotkey-trap` exit 1 with
    `COMMIT_UNREVEALABLE_AFTER_SWAP`; their PASS pairs exit 0.
-10. Scaffold `sr` into a subnet repo with `sr init [--dir DIR] --json` (creates
-    `rehearsal_adapter.py`, `rehearsal.toml`, `tests/test_rehearsal.py`;
-    refuses to overwrite and exits 2 with JSON error).
 4. Read `report.json` only when the current command's stdout includes
    `"report": "report.json"`. Each run replaces the previous report atomically.
 5. Render human-readable reports with
@@ -50,8 +47,11 @@ packages and without modifying any existing `.venv` (see [README.md](README.md))
    `sr lifecycle [--adapter <spec>] --json`.
 8. Verify tamper-evident SHA-256 report integrity anytime:
    `sr verify-evidence <report.json> --json` (`exit 0` if intact, `1` if tampered).
-9. Use `sr reset --json` to idempotently remove leftover checkout-scoped
-   resources and `report.json`.
+9. Scaffold `sr` into a subnet repo with `sr init [--dir DIR] --json` (creates
+   `rehearsal_adapter.py`, `rehearsal.toml`, `tests/test_rehearsal.py`;
+   refuses to overwrite and exits 2 with JSON error).
+10. Use `sr reset --json` to idempotently remove leftover checkout-scoped
+    resources and `report.json`.
 
 Valid invocations with `--json` emit a single JSON object on stdout. All
 results include `status` (`pass`, `fail`, or `error`) and `exit_code`:

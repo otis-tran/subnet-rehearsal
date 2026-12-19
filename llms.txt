@@ -34,7 +34,7 @@ sr reset --json
 
 ## Documentation & Evidence
 
-- [README.md](README.md): 30-second hook, regression proof table, verified stack, quickstart, and `SubnetAdapter` guide
+- [README.md](README.md): Product overview, regression proof table, verified stack, quickstart, and `SubnetAdapter` guide
 - [SKILL.md](SKILL.md): Agent CLI workflow, exit codes, and allowlisted JSON report schema
 - [docs/benchmarks.md](docs/benchmarks.md): Measured Linux x86-64 and macOS arm64 live E2E + offline benchmarks
 - [docs/evidence/manifest.json](docs/evidence/manifest.json): SHA-256 manifest for `healthy.json`, `regression.json`, `recovery.json`, `stale-version*.json`, `uid-reuse*.json`, and `swap-hotkey-trap.json`
@@ -47,4 +47,6 @@ sr reset --json
 - [src/subnet_rehearsal/evidence.py](src/subnet_rehearsal/evidence.py): Canonical SHA-256 `evidence_manifest` builder and verifier
 - [action.yml](action.yml): Reusable GitHub Action for pre-merge validator checks
 - [schemas/sr-run.schema.json](schemas/sr-run.schema.json): JSON Schema for `sr run` reports (schema `2.1`)
+- [schemas/sr-audit.schema.json](schemas/sr-audit.schema.json): JSON Schema for `sr audit --json`
+- [schemas/sr-compare.schema.json](schemas/sr-compare.schema.json): JSON Schema for `sr compare --json`
 - [docs/case-study-bittensor-subnet-template.md](docs/case-study-bittensor-subnet-template.md): OSS subnet integration case study and CI link
