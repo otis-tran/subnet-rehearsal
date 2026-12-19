@@ -20,8 +20,8 @@ Bittensor subnet template (`bittensor-subnet-template`) on the public fork
 - Public CI run using the composite GitHub Action in `action.yml` (mode
   `audit`, adapter `./rehearsal/template_adapter.py:TemplateRewardAdapter`,
   config `./rehearsal.toml`) on branch `ci/subnet-rehearsal-action` (PR #2):
-  [workflow run](https://github.com/otis-tran/bittensor-subnet-template/actions/runs/50487028158)
-  — `conclusion: success`, ~10s.
+  [workflow run](https://github.com/otis-tran/bittensor-subnet-template/actions/runs/50488087019)
+  — `conclusion: success`, ~15s.
 - The workflow file lives at `.github/workflows/subnet-rehearsal.yml` on that
   branch and invokes `uses: otis-tran/subnet-rehearsal@main`.
 
